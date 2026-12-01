@@ -315,6 +315,12 @@ export async function conversionReport({
               },
             },
 
+            officersAllowance: {
+              select: {
+                basic_salary: true,
+              },
+            },
+
             attendance_count: {
               select: {
                 leave_convert: true,
@@ -396,14 +402,33 @@ export async function conversionReport({
       // SALARY AND DAILY RATE
       // ----------------------------------------
 
-      const basic =
-        emp.EmpCode.employeepayroll
-          ?.basic_salary?.toNumber() ?? 0;
+       const employeeBasicSalary =
+        emp.EmpCode.employeepayroll?.basic_salary
+        ?? new Prisma.Decimal(0);
+
+      const officerAllowanceSalary =
+        emp.EmpCode.officersAllowance?.basic_salary
+        ?? new Prisma.Decimal(0);
+
+      const totalBasicSalary = employeeBasicSalary.plus(
+        officerAllowanceSalary
+      );
+
+      const basic = totalBasicSalary.toNumber();
 
       const dailyRate = computeDailyRate(
         basic,
         isSixDaysWork
       );
+
+      // const basic =
+      //   emp.EmpCode.employeepayroll
+      //     ?.basic_salary?.toNumber() ?? 0;
+
+      // const dailyRate = computeDailyRate(
+      //   basic,
+      //   isSixDaysWork
+      // );
 
       // ----------------------------------------
       // TENURE
@@ -494,9 +519,8 @@ export async function conversionReport({
 
         EmployementDate: employmentDate,
 
-        basic_salary:
-          emp.EmpCode.employeepayroll
-            ?.basic_salary ?? null,
+        //basic_salary: emp.EmpCode.employeepayroll ?.basic_salary ?? null,
+        basic_salary: totalBasicSalary,
 
         daily_rate: dailyRate,
 

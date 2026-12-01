@@ -415,8 +415,8 @@ const handlePrint = useReactToPrint({
 
 
 
-        <div className="final-variance-section px-4 pt-4">
-          <h2 className="mb-3 font-bold">
+        <div className="final-variance-section px-5 pt-4">
+          <h2 className="mb-3 font-semibold">
             Final Variance
           </h2>
 
@@ -466,7 +466,7 @@ const handlePrint = useReactToPrint({
 
 
 
-               <div className="mt-4 grid grid-cols-3 px-4 py-4 text-xs">
+               <div className="mt-4 grid grid-cols-3 px-6 py-4 text-xs">
                         {/* LEFT */}
                         <div className="justify-self-start">
                             <h2 className="font-semibold">PREPARED BY:</h2>

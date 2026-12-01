@@ -118,9 +118,17 @@ function VarianceTable({
 
   const showPagibig = !paycode.includes("-1-15-");
 
+  // Calculate subtotal for the current category
+  const subTotals = calculateVarianceTotals(employees);
+
+  const subtotalClass =
+    "border border-slate-400 bg-indigo-50 p-2 text-right font-bold text-slate-800 whitespace-nowrap";
+
   if (employees.length === 0) {
     return null;
   }
+
+
 
   return (
     <div className="mb-4 overflow-x-auto px-1">
@@ -309,12 +317,70 @@ function VarianceTable({
                   ))}
                 </select>
               </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+                    </tr>
+        ))}
+      </tbody>
+
+      {/* CATEGORY SUBTOTAL */}
+      <tfoot>
+        <tr className="bg-indigo-50">
+          <th
+            scope="row"
+            colSpan={2}
+            className="border border-slate-400 p-2 text-left font-bold text-slate-800"
+          >
+            SUBTOTAL ({employees.length})
+          </th>
+
+          {/* BASIC */}
+          <td className={subtotalClass}>
+            {formatAmount(subTotals.basic)}
+          </td>
+
+          {/* PAG-IBIG AND WITHHOLDING TAX */}
+          {showPagibig && (
+            <>
+              <td className={subtotalClass}>
+                {formatAmount(subTotals.pagibigEE)}
+              </td>
+
+              <td className={subtotalClass}>
+                {formatAmount(subTotals.pagibigER)}
+              </td>
+
+              <td className={subtotalClass}>
+                {formatAmount(subTotals.wtax)}
+              </td>
+            </>
+          )}
+
+          {/* SSS EMPLOYEE */}
+          <td className={subtotalClass}>
+            {formatAmount(subTotals.sssEE)}
+          </td>
+
+          {/* SSS EMPLOYER */}
+          <td className={subtotalClass}>
+            {formatAmount(subTotals.sssER)}
+          </td>
+
+          {/* PHILHEALTH EMPLOYEE */}
+          <td className={subtotalClass}>
+            {formatAmount(subTotals.philEE)}
+          </td>
+
+          {/* PHILHEALTH EMPLOYER */}
+          <td className={subtotalClass}>
+            {formatAmount(subTotals.philER)}
+          </td>
+
+          {/* MOVE CATEGORY COLUMN */}
+          <td className="border border-slate-400 bg-indigo-50 p-2 print:hidden" />
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+);
 }
 
 // ==========================================
@@ -339,7 +405,7 @@ function GrandTotalTable({
 
   return (
     <div className="mt-6 overflow-x-auto px-1">
-      <h2 className="mb-2 text-sm font-bold uppercase text-slate-800">
+      <h2 className="mb-2 text-sm font-semibold uppercase text-slate-800">
         Total
       </h2>
 
@@ -390,7 +456,7 @@ function GrandTotalTable({
 
         <tbody>
           <tr>
-            <td className="border border-slate-400 bg-indigo-50 p-2 font-bold">
+            <td className="border border-slate-400 bg-indigo-50 p-2 font-semibold">
               GRAND TOTAL
             </td>
 
@@ -566,7 +632,7 @@ export default function EmployeeVariance({
       {/* EMPLOYEE CATEGORY TABLES */}
       {visibleSections.map((section) => (
         <div key={section.title}>
-          <h2 className="mb-2 text-xs font-bold uppercase">
+          <h2 className="mb-2 text-xs font-semibold uppercase py-2 px-2">
             {section.title} ({section.employees.length})
           </h2>
 
