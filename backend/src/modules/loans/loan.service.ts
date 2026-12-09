@@ -1149,10 +1149,6 @@ export const updateLoanStatus = async (loan_id:number,remarks:string) =>{
 
 
 
-
-
-
-
 function getLastDayOfMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate();
 }
@@ -1179,7 +1175,9 @@ function getNextPayroll(
     rule.first;
 
   const second =
-    rule.second;
+    cycleCategory === "15-30-Cycle"
+      ? getLastDayOfMonth(year, month) - 1
+      : rule.second;
 
   const lastDayOfMonth =
     getLastDayOfMonth(
@@ -1445,53 +1443,73 @@ export const insertLoanPayment = async (
       const month = baseDate.getMonth();
       const lastDay = getLastDayOfMonth(year, month);
 
-      if (startCycle) {
+      // if (startCycle) {
 
-        let cycleDay =
-          Number(startCycle);
+      //   let cycleDay =
+      //     Number(startCycle);
 
 
-        if (
-          cycleCategory ===
-            "15-30-Cycle" &&
-          cycleDay === 30
-        ) {
-          cycleDay = 29;
-        }
+      //   if (
+      //     cycleCategory ===
+      //       "15-30-Cycle" &&
+      //     cycleDay === 30
+      //   ) {
+      //     cycleDay = 29;
+      //   }
 
       
 
-        let transactionDay =
-          cycleDay;
+      //   let transactionDay =
+      //     cycleDay;
 
 
-        if (
-          cycleCategory ===
-            "15-30-Cycle" &&
-          cycleDay === 29 &&
-          lastDay < 29
-        ) {
+      //   if (
+      //     cycleCategory ===
+      //       "15-30-Cycle" &&
+      //     cycleDay === 29 &&
+      //     lastDay < 29
+      //   ) {
 
        
-          transactionDay =
-            lastDay - 1;
+      //     transactionDay =
+      //       lastDay - 1;
+      //   }
+
+      //   transaction_date =
+      //     new Date(
+      //       year,
+      //       month,
+      //       Math.min(
+      //         transactionDay,
+      //         lastDay
+      //       )
+      //     );
+
+      //   payroll_cycle =
+      //     String(
+      //       cycleDay
+      //     ) as PayrollCycle;
+      // } 
+
+      if (startCycle) {
+        let cycleDay = Number(startCycle);
+
+        if (
+          cycleCategory === "15-30-Cycle" &&
+          (cycleDay === 30 || cycleDay === 29)
+        ) {
+          cycleDay = lastDay - 1;
         }
 
-        transaction_date =
-          new Date(
-            year,
-            month,
-            Math.min(
-              transactionDay,
-              lastDay
-            )
-          );
+        transaction_date = new Date(
+          year,
+          month,
+          Math.min(cycleDay, lastDay)
+        );
 
-        payroll_cycle =
-          String(
-            cycleDay
-          ) as PayrollCycle;
-      } else {
+        payroll_cycle = String(cycleDay) as PayrollCycle;
+      }
+      else {
         const rule = CYCLE_RULES[cycleCategory];
 
         transaction_date = new Date(year, month, rule.first);
@@ -1605,52 +1623,85 @@ export const insertLoanPayment = async (
       remainingBalance
     );
 
+    // // ===============================
+    // // INSERT LEDGER
+    // // ===============================
+    // const willFullyCloseLoan =
+    // remainingBalance - creditAmount <= 0;
+
+    // if (
+    //   isLastPayment ||
+    //   willFullyCloseLoan
+    // ) {
+    //   const closedLedger = await tx.loan_ledger.create({
+    //     data: {
+    //       loan_id,
+    //       EmpCodeId: fetchLoan.EmpCodeId,
+    //       transaction_date,
+    //       payroll_cycle,
+    //       transaction_type: "LOAN_CLOSED",
+    //       debit_amount: 0,
+    //       credit_amount: creditAmount,
+    //       payment_status: "COMPLETED",
+    //     },
+    //   });
+
+    //   await tx.loan_details.update({
+    //     where: { loan_id },
+    //     data: { status: "COMPLETED" },
+    //   });
+
+    //   return closedLedger;
+    // }
+
+    // if (actionType === "EARLY_PAY") {
+    //   return tx.loan_ledger.create({
+    //     data: {
+    //       loan_id,
+    //       EmpCodeId: fetchLoan.EmpCodeId,
+    //       transaction_date,
+    //       payroll_cycle,
+    //       transaction_type: "PAYROLL_DEDUCT",
+    //       debit_amount: 0,
+    //       credit_amount: creditAmount,
+    //       remarks: "Loan Credited to Payroll",
+    //       payment_status: "PAID",
+    //     },
+    //   });
+    // }
+
+    // if (actionType === "SKIPPED") {
+    //   const skippedLoan = await tx.loan_ledger.create({
+    //     data: {
+    //       loan_id,
+    //       EmpCodeId: fetchLoan.EmpCodeId,
+    //       transaction_date,
+    //       payroll_cycle,
+    //       transaction_type: "LOAN_SKIPPED",
+    //       debit_amount: 0,
+    //       credit_amount: 0,
+    //       remarks: "Loan skipped term will be extended.",
+    //       payment_status: "SKIPPED",
+    //     },
+    //   });
+
+    //   await tx.loan_details.update({
+    //     where: { loan_id },
+    //     data: {
+    //       extended_term: fetchLoan.extended_term.toNumber() + 0.5,
+    //     },
+    //   });
+
+    //   return skippedLoan;
+    // }
+
     // ===============================
     // INSERT LEDGER
     // ===============================
-    const willFullyCloseLoan =
-    remainingBalance - creditAmount <= 0;
 
-    if (
-      isLastPayment ||
-      willFullyCloseLoan
-    ) {
-      const closedLedger = await tx.loan_ledger.create({
-        data: {
-          loan_id,
-          EmpCodeId: fetchLoan.EmpCodeId,
-          transaction_date,
-          payroll_cycle,
-          transaction_type: "LOAN_CLOSED",
-          debit_amount: 0,
-          credit_amount: creditAmount,
-          payment_status: "COMPLETED",
-        },
-      });
-
-      await tx.loan_details.update({
-        where: { loan_id },
-        data: { status: "COMPLETED" },
-      });
-
-      return closedLedger;
-    }
-
-    if (actionType === "EARLY_PAY") {
-      return tx.loan_ledger.create({
-        data: {
-          loan_id,
-          EmpCodeId: fetchLoan.EmpCodeId,
-          transaction_date,
-          payroll_cycle,
-          transaction_type: "PAYROLL_DEDUCT",
-          debit_amount: 0,
-          credit_amount: creditAmount,
-          remarks: "Loan Credited to Payroll",
-          payment_status: "PAID",
-        },
-      });
-    }
+    // ===============================
+    // 1. SKIPPED PAYMENT
+    // ===============================
 
     if (actionType === "SKIPPED") {
       const skippedLoan = await tx.loan_ledger.create({
@@ -1670,11 +1721,66 @@ export const insertLoanPayment = async (
       await tx.loan_details.update({
         where: { loan_id },
         data: {
-          extended_term: fetchLoan.extended_term.toNumber() + 0.5,
+          extended_term:
+            fetchLoan.extended_term.toNumber() + 0.5,
         },
       });
 
       return skippedLoan;
+    }
+
+    // ===============================
+    // 2. CHECK LOAN COMPLETION
+    // ===============================
+
+    const willFullyCloseLoan =
+      remainingBalance - creditAmount <= 0;
+
+    if (
+      actionType === "EARLY_PAY" &&
+      (isLastPayment || willFullyCloseLoan)
+    ) {
+      const closedLedger = await tx.loan_ledger.create({
+        data: {
+          loan_id,
+          EmpCodeId: fetchLoan.EmpCodeId,
+          transaction_date,
+          payroll_cycle,
+          transaction_type: "LOAN_CLOSED",
+          debit_amount: 0,
+          credit_amount: creditAmount,
+          payment_status: "COMPLETED",
+        },
+      });
+
+      await tx.loan_details.update({
+        where: { loan_id },
+        data: {
+          status: "COMPLETED",
+        },
+      });
+
+      return closedLedger;
+    }
+
+    // ===============================
+    // 3. REGULAR EARLY PAYMENT
+    // ===============================
+
+    if (actionType === "EARLY_PAY") {
+      return tx.loan_ledger.create({
+        data: {
+          loan_id,
+          EmpCodeId: fetchLoan.EmpCodeId,
+          transaction_date,
+          payroll_cycle,
+          transaction_type: "PAYROLL_DEDUCT",
+          debit_amount: 0,
+          credit_amount: creditAmount,
+          remarks: "Loan Credited to Payroll",
+          payment_status: "PAID",
+        },
+      });
     }
   });
 };
